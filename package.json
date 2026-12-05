@@ -43,5 +43,10 @@
   },
   "peerDependencies": {
     "@dotrino/identity": ">=0.76.0"
+  },
+  "dotrino": {
+    "release": {
+      "check": "npm ci && npm ci --prefix server && npm run type-check && npm run type-check --prefix server && npm test && npx --yes @dotrino/roadmap@latest check"
+    }
   }
 }
