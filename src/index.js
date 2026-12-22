@@ -21,8 +21,10 @@
 import { canonicalStringify } from './canonical.js'
 import { normalizeTags } from './tags.js'
 import { encodeGeohash } from './geohash.js'
+import { coarsePosition } from './coarse.js'
 
 export { encodeGeohash } from './geohash.js'
+export { coarsePosition } from './coarse.js'
 
 const DEFAULT_BASE = 'https://geo.dotrino.com'
 const DEFAULT_TTL_MS = 10 * 60 * 1000 // 10 min: pins efímeros por diseño
@@ -65,11 +67,19 @@ export function createGeoClient ({ signData, getPublicKeyJwk, baseUrl = DEFAULT_
    * @param {string[]} [p.tags]           etiquetas para búsqueda (máx 10, slug ≤32). Se buscan por overlap.
    * @param {number} [p.ttlMs]            vida del pin (default 10 min)
    * @param {number} [p.geohashPrecision] precisión del geohash público (default 7)
+   * @param {boolean} [p.coarse]          publica la ZONA (~1 km, `coarsePosition`) y no el punto: lo
+   *   que toca en toda app que publique dónde está una persona. Por defecto no, para no mover los
+   *   pins de quien publica un sitio exacto a propósito
    * @param {number} [p.now]            reloj inyectable (pruebas)
    * @returns {Promise<{ok:true, expiresAt:number, geohash:string}>}
    */
-  async function publishPin ({ lat, lng, payload = {}, tags, ttlMs = DEFAULT_TTL_MS, geohashPrecision = 7, now } = /** @type {{ lat: number, lng: number }} */ ({})) {
+  async function publishPin ({ lat, lng, payload = {}, tags, ttlMs = DEFAULT_TTL_MS, geohashPrecision = 7, coarse = false, now } = /** @type {{ lat: number, lng: number }} */ ({})) {
     assertLatLng(lat, lng)
+    // Antes de firmar: lo exacto no sale de aquí, tampoco en el geohash.
+    if (coarse) {
+      ({ lat, lng } = coarsePosition(lat, lng))
+      geohashPrecision = Math.min(geohashPrecision, 6)
+    }
     // `publickey` ES LA IDENTIDAD, no la llave del aparato que firma. Antes se ponía la
     // del aparato, así que publicar desde el teléfono y desde el PC creaba dos «autores»
     // distintos para la misma persona — y quien mirara el mapa vería dos.

@@ -17,6 +17,8 @@ export interface PublishPinInput {
   tags?: string[]
   ttlMs?: number
   geohashPrecision?: number
+  /** Publica la zona (~1 km, `coarsePosition`) y no el punto exacto. Default false. */
+  coarse?: boolean
   now?: number
 }
 
@@ -59,5 +61,7 @@ export interface GeoClient {
 
 export function createGeoClient (opts: GeoClientOptions): GeoClient
 export function encodeGeohash (lat: number, lng: number, precision?: number): string
+/** El centro de la celda fija de ~1 km que contiene el punto. Sin azar: mismo sitio, misma celda. */
+export function coarsePosition (lat: number, lng: number): { lat: number; lng: number }
 export function normalizeTags (tags: string[]): string[]
 export function canonicalStringify (value: unknown): string
